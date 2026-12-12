@@ -97,7 +97,9 @@ namespace
     bool reject(Bootloader& device, uint32_t address)
     {
         // Alter one byte at a time; always attempt restoration before returning.
-        const uint8_t offsets[] = {0, 4, 6, 8, 12, 16, 20};
+        // Corrupt the high entry-offset byte: always outside the payload.
+        // On x86-64 an entry offset of one is legal, not a rejection test.
+        const uint8_t offsets[] = {0, 4, 6, 8, 15, 16, 20};
         for (uint8_t offset : offsets)
         {
             uint8_t original = 0;
