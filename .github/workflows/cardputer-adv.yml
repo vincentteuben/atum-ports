@@ -1,0 +1,43 @@
+name: Cardputer ADV SPARK FLAME BURNER
+on:
+  push:
+    paths: ['targets/cardputer-adv/**', '.github/workflows/cardputer-adv.yml']
+  pull_request:
+    paths: ['targets/cardputer-adv/**', '.github/workflows/cardputer-adv.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install platformio==6.1.18
+      - run: sh targets/cardputer-adv/build.sh all
+      - name: Check firmware and independent kernel artifacts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          base = Path('targets/cardputer-adv/.pio/build')
+          for stage in ('spark', 'flame', 'burner'):
+              folder = base / ('cardputer-adv-' + stage)
+              assert (folder / 'firmware.bin').read_bytes()[0] == 0xe9
+          for v in (1, 2):
+              data = (base / 'cardputer-adv-burner' / f'kernel-v{v}.img').read_bytes()
+              assert data[:4] == b'BOOT' and data[6:8] == b'\x05\x00'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-Cardputer-ADV
+          include-hidden-files: true
+          path: |
+            targets/cardputer-adv/.pio/build/cardputer-adv-*/firmware.bin
+            targets/cardputer-adv/.pio/build/cardputer-adv-*/bootloader.bin
+            targets/cardputer-adv/.pio/build/cardputer-adv-*/partitions.bin
+            targets/cardputer-adv/.pio/build/cardputer-adv-burner/kernel-v*.img
