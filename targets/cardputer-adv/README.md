@@ -22,8 +22,10 @@ application; back up the original firmware/data first. Do not erase the
 entire flash. No partition-table change is required on a standard 8 MiB
 Arduino default_8MB layout; initial upload may replace a different existing
 partition table. Back up before proceeding. No explicit NVS erase.
-If auto-detection fails, specify --upload-port and --port; use the official
-G0/USB download procedure linked above. USB CDC 115200.
+Use the manual G0 download procedure: unplug USB, switch OFF, hold G0,
+connect USB, release G0. Keep upload speed at 115200. Specify --upload-port
+/dev/ttyACM0 if detected there. After upload, disconnect USB and power on
+normally. USB CDC 115200. See acceptance.md for physical observations.
 
 ## SPARK
 
@@ -56,8 +58,7 @@ whole-image power-loss transaction guarantee. CRC32 is not authentication.
 
 First boot displays BURNER INSTALL PASS. Shut down using the side switch
 and unplug USB so the battery/USB cannot keep the device running; power
-on again without uploading or clearing data. The next boot must display
-BURNER ACCEPTED, with exact storage and kernel bytes verified and no writes
+on again without uploading or clearing data. The next boot must display BURNER PASS / STORED / 42 (serial: BURNER ACCEPTED), with exact storage and kernel bytes verified and no writes
 or reinstall on this path. A reset alone does not demonstrate power loss.
 Failure is visible in red and repeated over serial. To deliberately repeat
 first-install acceptance, use a fresh dedicated NVS namespace in a test
