@@ -1,0 +1,51 @@
+name: Switch 2 FLAME@512
+on:
+  push:
+    paths: ['targets/switch2/**', '.github/workflows/switch2.yml']
+  pull_request:
+    paths: ['targets/switch2/**', '.github/workflows/switch2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: sh targets/switch2/build.sh host
+      - run: sh targets/switch2/build.sh aarch64
+      - run: readelf -h targets/switch2/build/check-aarch64 | grep AArch64
+  nro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ouncebrew/ounce-devkit
+          ref: 707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
+          path: .devkit-source
+          persist-credentials: false
+      - name: Build isolated experimental toolchain
+        run: |
+          docker build -t atum-ouncetest .devkit-source
+          docker run --rm atum-ouncetest sh -c 'command -v cmake && command -v python3'
+      - name: Package native Switch 2 NRO
+        run: |
+          docker run --rm -v "$PWD/targets/switch2:/port" -w /port atum-ouncetest \
+            sh -c 'apt-get update && apt-get install -y --no-install-recommends nodejs python3 cmake && sh build.sh switch2'
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('targets/switch2/build/switch2/atum-flame512.nro')
+          data = p.read_bytes()
+          assert len(data) > 524288 and data[16:20] == b'NRO0'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-Switch2-FLAME512-experimental
+          path: targets/switch2/build/switch2/atum-flame512.nro
