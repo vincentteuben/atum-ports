@@ -1,3 +1,14 @@
 # ATUM Ports
 
-Independent target qualification for ATUM. The reference ATUM repository remains untouched.
+Independent platform qualification for [ATUM](https://github.com/vincentteuben/atum).
+The reference product and its Bootloader contract remain unchanged.
+
+| Target | SPARK | FLAME | BURNER |
+| --- | --- | --- | --- |
+| [Arduino Uno R3 / ATmega328P](targets/atmega328p) | implemented | implemented | implemented (ISP) |
+
+Implementation and compilation are not physical acceptance. See each target's
+acceptance instructions before flashing. No network or external radio is used.
+
+Upstream reference: `4892f7fa0c927e933148eaf86b6be623a5d367bf`. The exact upstream contract,
+SPARK and bounded transfer core are vendored with provenance in the target.

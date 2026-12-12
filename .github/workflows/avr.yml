@@ -1,0 +1,14 @@
+name: ATmega328P build and host acceptance
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  avr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-avr avr-libc binutils-avr
+      - run: make -C targets/atmega328p check
+      - run: make -C targets/atmega328p all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-UNO-firmware
+          path: targets/atmega328p/build/*.hex
