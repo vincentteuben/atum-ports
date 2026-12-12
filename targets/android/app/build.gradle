@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.atum.ports.android'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+    defaultConfig {
+        applicationId 'org.atum.ports.android'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        externalNativeBuild {
+            cmake { arguments '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+    sourceSets {
+        main { assets.srcDir(layout.buildDirectory.dir('generated/atumAssets')) }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def fixture = layout.buildDirectory.file('generated/atumAssets/flame.rgb565')
+def generateFixture = tasks.register('generateAtumFixture', Exec) {
+    inputs.file(rootProject.file('vendor/tools/make_flame_fixture.mjs'))
+    outputs.file(fixture)
+    doFirst { fixture.get().asFile.parentFile.mkdirs() }
+    commandLine 'node', rootProject.file('vendor/tools/make_flame_fixture.mjs'),
+                fixture.get().asFile
+}
+tasks.named('preBuild').configure { dependsOn generateFixture }
