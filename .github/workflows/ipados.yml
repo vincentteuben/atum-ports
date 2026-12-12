@@ -1,0 +1,23 @@
+name: iPadOS port
+on:
+  push:
+    paths: ['targets/ipados/**', '.github/workflows/ipados.yml']
+  pull_request:
+    paths: ['targets/ipados/**', '.github/workflows/ipados.yml']
+  workflow_dispatch:
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh targets/ipados/test.sh
+  device-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh targets/ipados/build.sh ARCHS=arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-iPadOS-unsigned
+          path: targets/ipados/build/Debug-iphoneos/ATUM.app
+          if-no-files-found: error

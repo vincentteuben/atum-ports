@@ -1,0 +1,1 @@
+Exact ATUM upstream snapshot 4892f7fa0c927e933148eaf86b6be623a5d367bf, copied from the Android port at 801b078c27dc9e8d950d421498997bd724453a9d. Fixture generator from the same port. Acceptance adapted from Android; local bootloader is not the upstream POSIX native loader.
