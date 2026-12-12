@@ -25,3 +25,6 @@ run spark 'SPARK PASS'
 run flame 'VISUAL PASS'
 run install 'BURNER INSTALL PASS'
 run stored 'BURNER STORED PASS'
+# Same exact framebuffer oracle as upstream desktop, including process restart.
+run show-install 'SPECTACLE INSTALL PASS | 10 chapters | 30 frames'
+run show-stored 'SPECTACLE STORED PASS | 10 chapters | 30 frames'

@@ -1,6 +1,7 @@
 package org.atum.ports.android;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -22,13 +23,14 @@ public final class MainActivity extends Activity {
     private static native byte[] nativeSpark();
     private static native byte[] nativeFlame(byte[] logo);
     private static native String nativeBurner(String path, boolean install);
+    private static native String nativeSpectacleCheck(String path, boolean install);
 
     // One worker per process prevents simultaneous writes or competing test runs.
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView status;
     private ImageView image;
     private LinearLayout content;
-    private final Button[] buttons = new Button[4];
+    private final Button[] buttons = new Button[6];
     private boolean busy;
 
     @Override public void onCreate(Bundle state) {
@@ -79,12 +81,25 @@ public final class MainActivity extends Activity {
             buttons[i] = button;
             content.addView(button, new LinearLayout.LayoutParams(-1, -2));
         }
+        for (int i = 4; i < 6; ++i) {
+            final boolean install = i == 4;
+            Button button = new Button(this);
+            button.setText(install ? "INSTALL SPECTACLE" : "BOOT SPECTACLE");
+            button.setOnClickListener(v -> {
+                Intent intent = new Intent(this, SpectacleActivity.class);
+                intent.putExtra("install", install);
+                startActivity(intent);
+            });
+            buttons[i] = button;
+            content.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        }
         setContentView(scroll);
 
         // Explicit acceptance selection for adb / emulator. No external payloads.
         String stage = getIntent().getStringExtra("stage");
         if ("spark".equals(stage) || "flame".equals(stage) ||
-            "install".equals(stage) || "stored".equals(stage)) run(stage);
+            "install".equals(stage) || "stored".equals(stage) ||
+            "show-install".equals(stage) || "show-stored".equals(stage)) run(stage);
     }
 
     private int dp(int value) {
@@ -121,6 +136,13 @@ public final class MainActivity extends Activity {
         image.setImageDrawable(null);
         worker.execute(() -> {
             try {
+                if ("show-install".equals(stage) || "show-stored".equals(stage)) {
+                    File store = new File(getFilesDir(), "raith.nv");
+                    boolean install = "show-install".equals(stage);
+                    if (!install && !store.isFile()) emit("SPECTACLE FAIL | no installed image");
+                    else emit(nativeSpectacleCheck(store.getAbsolutePath(), install));
+                    return;
+                }
                 byte[] bitmap = nativeSpark();
                 if (bitmap == null || bitmap.length != 64) {
                     emit("SPARK FAIL");

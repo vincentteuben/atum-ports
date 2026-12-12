@@ -63,3 +63,25 @@ CI builds a universal debug APK and attempts x86-64 emulator acceptance
 ARM64 physical-device execution or reboot persistence.
 Report the actual app status on the phone for all stages, including reboot.
 Upstream ATUM is pinned at 4892f7fa0c927e933148eaf86b6be623a5d367bf; files under vendor/ are unchanged.
+
+## RAITH / Spectacle (0.2.0)
+
+The original ten-chapter 1280x720 Spectacle from Demo is built natively using
+the same pinned RAITH, RASTA, KEHMRA and TinyXML2 revisions as its desktop build.
+The standalone freestanding RAITH kernel is cross-compiled for each APK ABI,
+checked for imports and relocations, packed as a BOOT v2 image and loaded by
+the existing ATUM POSIX adapter. The application supplies the original renderer
+and an Android NativeWindow presenter; no browser, SDL or WebView is involved.
+
+- INSTALL SPECTACLE installs the trusted local RAITH image and starts the
+  full-screen landscape demo. Back returns to the existing acceptance screen.
+- BOOT SPECTACLE verifies and boots the stored image without reinstalling.
+  The separate app-private raith.nv does not overwrite bootloader.nv.
+- FPS is measured on the native presentation thread (adb logcat -s ATUM_SPECTACLE).
+- CI headless stages show-install and show-stored verify all ten chapters,
+  30 frames, exact RGB565 transport, animation and repeatability across
+  a force-stop. Emulator and physical surface presentation remain separate tests.
+
+Install the APK with the same signing key to retain the previous acceptance
+store; a differently signed debug APK cannot replace it in place. Do not
+uninstall or clear app data if preserving previous results is important.
