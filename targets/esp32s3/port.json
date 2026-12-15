@@ -1,0 +1,17 @@
+{
+  "upstream": "https://github.com/vincentteuben/atum.git",
+  "revision": "235cc76ee0e51faa3487a875a4f2c26d9e31c93a",
+  "files": {
+    "include/target/esp32s3/bootloader.h": "b538ab398498db79bf00f333a7007031a852ca2d",
+    "src/target/esp32s3/bootloader.cpp": "6a016d56a5fc1790cbf08590413ad9d3f24175cf",
+    "src/target/esp32s3/burner_test.cpp": "58aa73224727c1735b311f24eb5b32f735efdc0a",
+    "src/target/esp32s3/flame_psram.cpp": "9ff9dedf14d8accbf98e21d91729ad2fe96d9f2d",
+    "src/target/esp32s3/spark_main.cpp": "b1ad48366677e1117617b6cd1cc189399f237a97",
+    "tools/build_esp32s3_kernel.py": "f39598ea68475cf79d554cdd2cecdea29d046386"
+  },
+  "environments": [
+    "esp32s3",
+    "esp32s3-flame",
+    "esp32s3-burner"
+  ]
+}

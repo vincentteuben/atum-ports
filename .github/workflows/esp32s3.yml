@@ -1,0 +1,37 @@
+name: ATUM Ports ESP32-S3 qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'targets/esp32s3/**'
+      - '.github/workflows/esp32s3.yml'
+  pull_request:
+    paths:
+      - 'targets/esp32s3/**'
+      - '.github/workflows/esp32s3.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio
+      - run: python3 targets/esp32s3/build.py --verify
+      - run: sh targets/esp32s3/build.sh all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atum-ports-esp32s3
+          include-hidden-files: true
+          path: |
+            targets/esp32s3/.build/atum-*/.pio/build/esp32s3*/firmware.bin
+            targets/esp32s3/.build/atum-*/.pio/build/esp32s3*/bootloader.bin
+            targets/esp32s3/.build/atum-*/.pio/build/esp32s3*/partitions.bin
+            targets/esp32s3/.build/atum-*/.pio/build/esp32s3-burner/kernel-v*.img
+          if-no-files-found: error
+          retention-days: 7
