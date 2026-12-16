@@ -1,5 +1,24 @@
 # ATUM Ports
 
+## License — MIT
+
+ATUM Ports is free to use, modify, distribute and commercialize under the [MIT License](LICENSE), including in closed-source products. Retain the copyright and permission notices as required by MIT. Third-party components retain their own licenses.
+
+### A little request from the creator
+
+<img src="license/crown.svg" alt="Vincent Teuben's original crown" width="100">
+
+If ATUM Ports becomes part of your creation, I kindly ask you to display my original crown somewhere in your product, splash screen or About page, and credit me by name.
+
+This is a personal request, not a licensing requirement.
+
+Build whatever you dream of. Just leave a little sparkle.
+
+**Vincent Teuben**  
+vincentteuben@gmail.com
+
+Original artwork: [SVG](license/crown.svg) · [PNG](license/crown.png). See [attribution and project policy](license/ATTRIBUTION.md).
+
 Independent platform qualification for [ATUM](https://github.com/vincentteuben/atum).
 The reference product and its Bootloader contract remain unchanged.
 
