@@ -26,3 +26,13 @@ FLAME: verify native PSRAM test and corruption guards.
 BURNER: verify BOOT v3/v4 native execution, power-cycle and retest stored
 image. No automatic flash, no automatic card formatting. Serial scanout
 submission is not proof of visible pixels. Record photos and serial logs.
+
+## Performance scanout candidate
+Native portrait wire bytes are copied directly into internal DMA buffers
+(16 lines, fallback 8); other orientations use the same tested mapping.
+Logical damage windows expand to 4-column/2-line boundaries and transfer
+only their physical rectangle. Full-frame scanout remains available for
+SPARK and first/rotated frames. The 40 MHz QSPI clock is unchanged.
+Host tests compare every copied byte with the reference mapping and verify
+damage coverage at edges in all four orientations. Real panel acceptance
+of partial windows is separate from build acceptance.

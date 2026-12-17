@@ -10,8 +10,13 @@
 #include "amoled_geometry.h"
 
 namespace waveshare18 {
+struct ScanoutProfile {
+    uint32_t copy_us=0,spi_us=0,bytes_sent=0,stripes=0;
+};
 class Board {
-    static constexpr int stripe=8;
+    static constexpr unsigned max_stripe=16;
+    unsigned stripe_=max_stripe;
+    ScanoutProfile profile_{};
     spi_device_handle_t spi_=nullptr;
     uint8_t* dma_=nullptr;
     bool bus_=false, ready_=false, touch_=false;
@@ -34,14 +39,14 @@ class Board {
         return spi_device_polling_transmit(spi_,&t)==ESP_OK;
     }
     bool value(uint8_t cmd,uint8_t v){return command(cmd,&v,1);}
-    bool lines(unsigned y,unsigned h) {
-        const uint8_t col[]={0,0,uint8_t((W-1)>>8),uint8_t(W-1)};
-        const auto end=y+h-1;
-        const uint8_t row[]={uint8_t(y>>8),uint8_t(y),uint8_t(end>>8),uint8_t(end)};
+    bool lines(Rect a) {
+        const unsigned endx=a.x+a.w-1,endy=a.y+a.h-1;
+        const uint8_t col[]={uint8_t(a.x>>8),uint8_t(a.x),uint8_t(endx>>8),uint8_t(endx)};
+        const uint8_t row[]={uint8_t(a.y>>8),uint8_t(a.y),uint8_t(endy>>8),uint8_t(endy)};
         if(!command(0x2a,col,4)||!command(0x2b,row,4)||!command(0x2c)) return false;
         spi_transaction_t t{};
         t.flags=SPI_TRANS_MODE_QIO;t.cmd=0x32;t.addr=0x003c00;
-        t.length=W*h*16;t.tx_buffer=dma_;
+        t.length=unsigned(a.w)*a.h*16;t.tx_buffer=dma_;
         return spi_device_polling_transmit(spi_,&t)==ESP_OK;
     }
 public:
@@ -71,14 +76,15 @@ public:
         b.mosi_io_num=4;b.miso_io_num=5;b.sclk_io_num=11;
         b.quadwp_io_num=6;b.quadhd_io_num=7;
         b.data4_io_num=b.data5_io_num=b.data6_io_num=b.data7_io_num=-1;
-        b.max_transfer_sz=W*stripe*2;b.flags=SPICOMMON_BUSFLAG_MASTER|SPICOMMON_BUSFLAG_GPIO_PINS;
+        b.max_transfer_sz=W*max_stripe*2;b.flags=SPICOMMON_BUSFLAG_MASTER|SPICOMMON_BUSFLAG_GPIO_PINS;
         if(spi_bus_initialize(SPI2_HOST,&b,SPI_DMA_CH_AUTO)!=ESP_OK)return false;
         bus_=true;
         spi_device_interface_config_t d{};
         d.command_bits=8;d.address_bits=24;d.mode=0;d.clock_speed_hz=40000000;
         d.spics_io_num=12;d.flags=SPI_DEVICE_HALFDUPLEX;d.queue_size=1;
         if(spi_bus_add_device(SPI2_HOST,&d,&spi_)!=ESP_OK)return false;
-        dma_=static_cast<uint8_t*>(heap_caps_malloc(W*stripe*2,MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL));
+        dma_=static_cast<uint8_t*>(heap_caps_malloc(W*stripe_*2,MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL));
+        if(!dma_){stripe_=8;dma_=static_cast<uint8_t*>(heap_caps_malloc(W*stripe_*2,MALLOC_CAP_DMA|MALLOC_CAP_INTERNAL));}
         if(!dma_||!command(0x11))return false;
         delay(120);
         ready_=command(0x13)&&command(0x20)&&value(0x3a,0x05)&&command(0x29)&&
@@ -101,23 +107,40 @@ public:
     // Generate stripes directly for SPARK, or copy scanout from RAITH.
     template<class Pixel> bool draw(Pixel pixel){
         if(!ready_)return false;
-        for(unsigned y=0;y<H;y+=stripe){
-            const unsigned h=H-y<stripe?H-y:stripe;
+        for(unsigned y=0;y<H;y+=stripe_){
+            const unsigned h=H-y<stripe_?H-y:stripe_;
             for(unsigned row=0;row<h;++row)for(unsigned x=0;x<W;++x){
                 const uint16_t c=pixel(x,y+row);
                 const size_t i=(size_t(row)*W+x)*2;
                 dma_[i]=uint8_t(c>>8);dma_[i+1]=uint8_t(c);
             }
-            if(!lines(y,h)){ready_=false;return false;}
+            if(!lines({0,uint16_t(y),W,uint16_t(h)})){ready_=false;return false;}
+        }
+        return true;
+    }
+    const ScanoutProfile& profile()const{return profile_;}
+    bool present_region(const uint8_t* wire,size_t length,int rotation,Rect logical_damage){
+        profile_=ScanoutProfile{};
+        if(!ready_||!wire||length!=bytes)return false;
+        const Rect region=physical(logical_damage,rotation);
+        if(!valid_rect(region,W,H))return false;
+        const unsigned end=region.y+region.h;
+        for(unsigned y=region.y;y<end;y+=stripe_){
+            const unsigned h=end-y<stripe_?end-y:stripe_;
+            const Rect a={region.x,uint16_t(y),region.w,uint16_t(h)};
+            const uint32_t begin=::micros();
+            if(!copy_wire_rect(dma_,size_t(W)*stripe_*2,wire,length,a,rotation))return false;
+            const uint32_t copied=::micros();
+            if(!lines(a)){ready_=false;return false;}
+            const uint32_t sent=::micros();
+            profile_.copy_us+=copied-begin;profile_.spi_us+=sent-copied;
+            profile_.bytes_sent+=uint32_t(a.w)*a.h*2;++profile_.stripes;
         }
         return true;
     }
     bool present(const uint8_t* wire,size_t length,int rotation=0){
-        if(!wire||length!=bytes||(rotation!=0&&rotation!=90&&rotation!=180&&rotation!=270))return false;
-        return draw([&](unsigned x,unsigned y){
-            const size_t i=index(x,y,rotation)*2;
-            return uint16_t(uint16_t(wire[i])<<8|wire[i+1]);
-        });
+        if(!valid_rotation(rotation))return false;
+        return present_region(wire,length,rotation,{0,0,width(rotation),height(rotation)});
     }
 };
 }
