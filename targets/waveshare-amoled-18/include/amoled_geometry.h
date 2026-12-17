@@ -15,7 +15,7 @@ constexpr Point logical(uint16_t x,uint16_t y,int r) {
            r==270?Point{uint16_t(H-1-y),x}:Point{x,y};
 }
 constexpr size_t index(uint16_t x,uint16_t y,int r) {
-    const auto p=logical(x,y,r); return size_t(p.y)*width(r)+p.x;
+    return size_t(logical(x,y,r).y)*width(r)+logical(x,y,r).x;
 }
 // FT3168: read TD_STATUS followed by P1_XH, XL, YH, YL.
 inline bool decode_touch(const uint8_t (&b)[5],Point& p) {
