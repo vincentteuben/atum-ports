@@ -29,6 +29,7 @@ The reference product and its Bootloader contract remain unchanged.
 | [Nintendo Switch 2](targets/switch2) | FLAME prerequisite | candidate: FLAME@512 | not in scope |
 | [M5Stack Cardputer ADV K132-ADV](targets/cardputer-adv) | LCD/serial PASS | LCD PASS (64 KiB) | INSTALL/STORED LCD PASS; see acceptance record |
 | [ESP32-S3 / CrowPanel](targets/esp32s3) | imported | imported | imported; independent CI pending |
+| [Waveshare AMOLED 1.8 V1](targets/waveshare-amoled-18) | candidate | candidate | candidate; hardware pending |
 | [iPad Pro / iPadOS native](targets/ipados) | candidate | candidate: FLAME@512 | interpreted only; native unsupported |
 
 Implementation and compilation are not physical acceptance. See each target's

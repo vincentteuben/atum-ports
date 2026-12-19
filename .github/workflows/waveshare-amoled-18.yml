@@ -1,0 +1,29 @@
+name: ATUM Waveshare AMOLED 1.8 V1
+on:
+  pull_request:
+    paths: ['targets/waveshare-amoled-18/**', '.github/workflows/waveshare-amoled-18.yml']
+  push:
+    branches: [main]
+    paths: ['targets/waveshare-amoled-18/**', '.github/workflows/waveshare-amoled-18.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: c++ -std=c++17 -Wall -Wextra -Werror -Itargets/waveshare-amoled-18/include targets/waveshare-amoled-18/test/geometry.cpp -o /tmp/geometry && /tmp/geometry
+      - run: c++ -std=c++17 -Wall -Wextra -Werror -Itargets/waveshare-amoled-18/include targets/waveshare-amoled-18/test/i2c_access.cpp -o /tmp/i2c_access && /tmp/i2c_access
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio==6.1.18
+      - run: python targets/waveshare-amoled-18/build.py all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atum-waveshare-amoled-18
+          include-hidden-files: true
+          path: targets/waveshare-amoled-18/.build/atum-*/.pio/build/waveshare-amoled-*/*.bin
+          if-no-files-found: error
