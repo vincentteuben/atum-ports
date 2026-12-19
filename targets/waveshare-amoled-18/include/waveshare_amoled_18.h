@@ -8,6 +8,7 @@
 #include <esp_heap_caps.h>
 #include <cstring>
 #include "amoled_geometry.h"
+#include "i2c_access.h"
 
 namespace waveshare18 {
 struct ScanoutProfile {
@@ -20,11 +21,25 @@ class Board {
     spi_device_handle_t spi_=nullptr;
     uint8_t* dma_=nullptr;
     bool bus_=false, ready_=false, touch_=false;
+    static constexpr int touch_int=21;
+    bool irq_attached_=false, touch_pending_=false;
+    portMUX_TYPE touch_irq_mux_=portMUX_INITIALIZER_UNLOCKED;
+    TouchGate touch_gate_;
+    static void IRAM_ATTR on_touch_irq(void* opaque) {
+        auto* self=static_cast<Board*>(opaque);
+        portENTER_CRITICAL_ISR(&self->touch_irq_mux_);
+        self->touch_pending_=true;
+        portEXIT_CRITICAL_ISR(&self->touch_irq_mux_);
+    }
+    bool take_touch_irq() {
+        portENTER_CRITICAL(&touch_irq_mux_);
+        const bool pending=touch_pending_;
+        touch_pending_=false;
+        portEXIT_CRITICAL(&touch_irq_mux_);
+        return pending;
+    }
     bool read(uint8_t addr,uint8_t reg,uint8_t* data,uint8_t n) {
-        Wire.beginTransmission(addr);Wire.write(reg);
-        if(Wire.endTransmission(false)!=0||Wire.requestFrom(addr,n)!=n) return false;
-        for(uint8_t i=0;i<n;++i) data[i]=uint8_t(Wire.read());
-        return true;
+        return read_register(Wire,addr,reg,data,n);
     }
     bool write(uint8_t addr,uint8_t reg,uint8_t value) {
         Wire.beginTransmission(addr);Wire.write(reg);Wire.write(value);
@@ -53,7 +68,7 @@ public:
     Board()=default;
     Board(const Board&)=delete;
     Board& operator=(const Board&)=delete;
-    ~Board(){if(spi_)spi_bus_remove_device(spi_);if(bus_)spi_bus_free(SPI2_HOST);if(dma_)heap_caps_free(dma_);}
+    ~Board(){if(irq_attached_)detachInterrupt(touch_int);if(spi_)spi_bus_remove_device(spi_);if(bus_)spi_bus_free(SPI2_HOST);if(dma_)heap_caps_free(dma_);}
     bool begin(){
         if(ready_)return true;
         if(bus_||spi_||dma_)return false;
@@ -72,6 +87,11 @@ public:
         touch_=read(0x38,2,&status,1);
         // Reject the V2 controller instead of driving it as an SH8601.
         if(!touch_){Wire.beginTransmission(0x15);if(Wire.endTransmission()==0)return false;}
+        if(touch_){
+            pinMode(touch_int,INPUT_PULLUP);
+            attachInterruptArg(touch_int,on_touch_irq,this,FALLING);
+            irq_attached_=true;
+        }
         spi_bus_config_t b{};
         b.mosi_io_num=4;b.miso_io_num=5;b.sclk_io_num=11;
         b.quadwp_io_num=6;b.quadhd_io_num=7;
@@ -95,8 +115,11 @@ public:
     bool ready()const{return ready_;}
     bool touch_ready()const{return touch_;}
     bool touch(Point& p){
+        if(!touch_||!touch_gate_.should_read(take_touch_irq(),digitalRead(touch_int)==LOW))return false;
         uint8_t b[5]{};
-        return touch_&&read(0x38,2,b,sizeof(b))&&decode_touch(b,p);
+        const bool contact=read(0x38,2,b,sizeof(b))&&decode_touch(b,p);
+        touch_gate_.finish(contact);
+        return contact;
     }
     bool enable_sd(){
         uint8_t out=0,config=0;

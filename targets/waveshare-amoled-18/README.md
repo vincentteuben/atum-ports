@@ -36,3 +36,12 @@ SPARK and first/rotated frames. The 40 MHz QSPI clock is unchanged.
 Host tests compare every copied byte with the reference mapping and verify
 damage coverage at edges in all four orientations. Real panel acceptance
 of partial windows is separate from build acceptance.
+
+## Shared I2C bus
+FT3168 register reads use STOP before the read phase. GPIO21 (TP_INT) is
+latched on falling edges; the touch controller is read on a pending IRQ,
+asserted interrupt level or active contact, rather than polled while idle.
+This avoids querying the sleeping controller between accesses to other I2C
+devices. Failed reads do not fabricate contact data. Host regression tests
+cover the register transaction and idle/contact/release gating; verify actual
+touch, minute rollover and idle serial output on the board.

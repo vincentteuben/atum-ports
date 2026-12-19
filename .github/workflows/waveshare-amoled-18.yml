@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: c++ -std=c++17 -Wall -Wextra -Werror -Itargets/waveshare-amoled-18/include targets/waveshare-amoled-18/test/geometry.cpp -o /tmp/geometry && /tmp/geometry
+      - run: c++ -std=c++17 -Wall -Wextra -Werror -Itargets/waveshare-amoled-18/include targets/waveshare-amoled-18/test/i2c_access.cpp -o /tmp/i2c_access && /tmp/i2c_access
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
